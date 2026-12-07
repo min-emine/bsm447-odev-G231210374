@@ -40,7 +40,7 @@ export default function ListScreen({ navigation }) {
   }, [fetchMeals]);
 
   const filteredMeals = meals.filter((item) =>
-    item.strMeal.toLowerCase().includes(search.toLowerCase())
+    item.strMeal.toLowerCase().includes(search.trim().toLowerCase())
   );
 
   if (loading) {
@@ -65,15 +65,28 @@ export default function ListScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.input}
-        placeholder="Ara..."
-        value={search}
-        onChangeText={setSearch}
-      />
+      <Text style={styles.headerTitle}>Çin Mutfağı</Text>
+
+      <View style={styles.searchRow}>
+        <TextInput
+          style={styles.input}
+          placeholder="Tarif ara..."
+          value={search}
+          onChangeText={setSearch}
+        />
+        {search.length > 0 && (
+          <TouchableOpacity style={styles.clearButton} onPress={() => setSearch('')}>
+            <Text style={styles.clearText}>Temizle</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <Text style={styles.countText}>{filteredMeals.length} tarif listeleniyor</Text>
+
       <FlatList
         data={filteredMeals}
         keyExtractor={(item) => item.idMeal}
+        ListEmptyComponent={<Text style={styles.emptyText}>Sonuç bulunamadı.</Text>}
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.row}
@@ -91,9 +104,15 @@ export default function ListScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 12 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
+  headerTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
   infoText: { marginTop: 10, marginBottom: 12, fontSize: 15 },
   button: { paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderRadius: 6 },
-  input: { borderWidth: 1, borderRadius: 6, padding: 10, marginBottom: 10 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  input: { flex: 1, borderWidth: 1, borderRadius: 6, padding: 10 },
+  clearButton: { marginLeft: 8, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderRadius: 6 },
+  clearText: { fontSize: 13 },
+  countText: { fontSize: 13, marginBottom: 8 },
+  emptyText: { marginTop: 16, fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1 },
   thumb: { width: 56, height: 56, borderRadius: 6, marginRight: 12 },
   name: { flex: 1, fontSize: 15 },
