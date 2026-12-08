@@ -1,20 +1,155 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import {
+    ActivityIndicator,
+    Image,
+    Linking,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+
+const LOOKUP_URL = 'https://www.themealdb.com/api/json/v1/1/lookup.php?i=';
+
+function buildIngredients(meal) {
+  const list = [];
+  for (let i = 1; i <= 20; i += 1) {
+    const ingredient = meal[`strIngredient${i}`]?.trim();
+    const measure = meal[`strMeasure${i}`]?.trim();
+    if (ingredient) {
+      list.push(measure ? `${measure} - ${ingredient}` : ingredient);
+    }
+  }
+  return list;
+}
 
 export default function DetailScreen({ route }) {
   const { meal } = route.params;
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
+
+  const fetchDetail = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`${LOOKUP_URL}${meal.idMeal}`);
+      if (!response.ok) {
+        throw new Error('Detay alinamadi');
+      }
+      const data = await response.json();
+      const item = data.meals && data.meals[0] ? data.meals[0] : meal;
+      setDetail(item);
+    } catch (e) {
+      setError('Tarif detaylari yuklenemedi.');
+    } finally {
+      setLoading(false);
+    }
+  }, [meal]);
+
+  useEffect(() => {
+    fetchDetail();
+  }, [fetchDetail]);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+        <Text style={styles.infoText}>Detay yukleniyor...</Text>
+      </View>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.infoText}>{error || 'Detay bulunamadi.'}</Text>
+        <TouchableOpacity style={styles.button} onPress={fetchDetail}>
+          <Text>Tekrar dene</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const ingredients = buildIngredients(detail);
+  const youtubeUrl = detail.strYoutube?.trim();
+
+  const handleOpenYoutube = async () => {
+    if (!youtubeUrl) return;
+    const supported = await Linking.canOpenURL(youtubeUrl);
+    if (supported) {
+      await Linking.openURL(youtubeUrl);
+    }
+  };
 
   return (
-    <View style={styles.container}>
-      <Image source={{ uri: meal.strMealThumb }} style={styles.image} />
-      <Text style={styles.title}>{meal.strMeal}</Text>
-      <Text style={styles.info}>Detay bilgileri bir sonraki asamada eklenecek.</Text>
-    </View>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Image
+        source={{ uri: detail.strMealThumb || meal.strMealThumb }}
+        style={styles.image}
+      />
+
+      <Text style={styles.title}>{detail.strMeal || meal.strMeal}</Text>
+      <Text style={styles.meta}>
+        Kategori: {detail.strCategory || '-'} | Bölge: {detail.strArea || '-'}
+      </Text>
+
+      <TouchableOpacity
+        style={styles.saveButton}
+        onPress={() => setIsSaved((prev) => !prev)}
+      >
+        <Text style={styles.saveButtonText}>
+          {isSaved ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
+        </Text>
+      </TouchableOpacity>
+
+      <Text style={styles.sectionTitle}>Malzemeler</Text>
+      {ingredients.map((line, index) => (
+        <Text key={`${line}-${index}`} style={styles.ingredientItem}>
+          • {line}
+        </Text>
+      ))}
+
+      <Text style={styles.sectionTitle}>Hazırlanışı</Text>
+      <Text style={styles.instructions}>{detail.strInstructions || '-'}</Text>
+
+      {youtubeUrl ? (
+        <TouchableOpacity style={styles.youtubeButton} onPress={handleOpenYoutube}>
+          <Text style={styles.buttonText}>Videoyu aç</Text>
+        </TouchableOpacity>
+      ) : null}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  image: { width: '100%', height: 200, borderRadius: 8, marginBottom: 12 },
-  title: { fontSize: 20, fontWeight: 'bold', marginBottom: 8 },
-  info: { fontSize: 14 },
+  container: { flex: 1 },
+  content: { padding: 16, paddingBottom: 28 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
+  infoText: { marginTop: 10, marginBottom: 12, fontSize: 15 },
+  button: { paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderRadius: 6 },
+  image: { width: '100%', height: 210, borderRadius: 8, marginBottom: 12 },
+  title: { fontSize: 22, fontWeight: 'bold', marginBottom: 4 },
+  meta: { fontSize: 14, marginBottom: 14 },
+  saveButton: {
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 6,
+    alignItems: 'center',
+    marginBottom: 18,
+  },
+  saveButtonText: { fontWeight: '600', fontSize: 15 },
+  sectionTitle: { fontSize: 17, fontWeight: 'bold', marginTop: 8, marginBottom: 8 },
+  ingredientItem: { fontSize: 14, marginBottom: 4 },
+  instructions: { fontSize: 14, lineHeight: 21, marginBottom: 16 },
+  youtubeButton: {
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 6,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  buttonText: { fontWeight: '600' },
 });
