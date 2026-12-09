@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -9,6 +10,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { isMealSaved, toggleSavedMeal } from '../storage/savedMeals';
 
 const LOOKUP_URL = 'https://www.themealdb.com/api/json/v1/1/lookup.php?i=';
 
@@ -53,6 +55,23 @@ export default function DetailScreen({ route }) {
     fetchDetail();
   }, [fetchDetail]);
 
+  const syncSavedState = useCallback(async () => {
+    const saved = await isMealSaved(meal.idMeal);
+    setIsSaved(saved);
+  }, [meal.idMeal]);
+
+  useFocusEffect(
+    useCallback(() => {
+      syncSavedState();
+    }, [syncSavedState])
+  );
+
+  const handleToggleSave = async () => {
+    const targetMeal = detail || meal;
+    const result = await toggleSavedMeal(targetMeal);
+    setIsSaved(result.saved);
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -96,10 +115,7 @@ export default function DetailScreen({ route }) {
         Kategori: {detail.strCategory || '-'} | Bölge: {detail.strArea || '-'}
       </Text>
 
-      <TouchableOpacity
-        style={styles.saveButton}
-        onPress={() => setIsSaved((prev) => !prev)}
-      >
+      <TouchableOpacity style={styles.saveButton} onPress={handleToggleSave}>
         <Text style={styles.saveButtonText}>
           {isSaved ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
         </Text>
