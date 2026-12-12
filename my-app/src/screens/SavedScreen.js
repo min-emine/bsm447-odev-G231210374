@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
@@ -9,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { getSavedMeals, toggleSavedMeal } from '../storage/savedMeals';
+
+const STORAGE_KEY = '@bsm447_saved_meals';
 
 export default function SavedScreen({ navigation }) {
   const [savedMeals, setSavedMeals] = useState([]);
@@ -29,9 +32,21 @@ export default function SavedScreen({ navigation }) {
     setSavedMeals(result.items);
   };
 
+  const handleClearAll = async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    setSavedMeals([]);
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Kaydedilenler ({savedMeals.length})</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Kaydedilenler ({savedMeals.length})</Text>
+        {savedMeals.length > 0 && (
+          <TouchableOpacity style={styles.clearAllButton} onPress={handleClearAll}>
+            <Text style={styles.clearAllText}>Tümünü temizle</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       <FlatList
         data={savedMeals}
@@ -48,7 +63,9 @@ export default function SavedScreen({ navigation }) {
               {item.strMealThumb ? (
                 <Image source={{ uri: item.strMealThumb }} style={styles.thumb} />
               ) : null}
-              <Text style={styles.name}>{item.strMeal}</Text>
+              <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+                {item.strMeal}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -66,7 +83,20 @@ export default function SavedScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 14 },
-  title: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  title: { fontSize: 18, fontWeight: 'bold' },
+  clearAllButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: 6,
+  },
+  clearAllText: { fontSize: 13 },
   empty: { fontSize: 14, marginTop: 20 },
   row: {
     flexDirection: 'row',
@@ -74,6 +104,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderBottomWidth: 1,
+    borderBottomColor: '#ddd',
   },
   rowMain: { flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 },
   thumb: { width: 56, height: 56, borderRadius: 6, marginRight: 12 },

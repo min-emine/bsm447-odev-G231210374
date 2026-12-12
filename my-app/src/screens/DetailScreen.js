@@ -1,14 +1,14 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Image,
-    Linking,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Image,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { isMealSaved, toggleSavedMeal } from '../storage/savedMeals';
 
@@ -31,6 +31,7 @@ export default function DetailScreen({ route }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [linkMessage, setLinkMessage] = useState('');
   const [isSaved, setIsSaved] = useState(false);
 
   const fetchDetail = useCallback(async () => {
@@ -97,9 +98,11 @@ export default function DetailScreen({ route }) {
 
   const handleOpenYoutube = async () => {
     if (!youtubeUrl) return;
-    const supported = await Linking.canOpenURL(youtubeUrl);
-    if (supported) {
+    setLinkMessage('');
+    try {
       await Linking.openURL(youtubeUrl);
+    } catch (e) {
+      setLinkMessage('Video baglantisi acilamadi.');
     }
   };
 
@@ -121,12 +124,16 @@ export default function DetailScreen({ route }) {
         </Text>
       </TouchableOpacity>
 
-      <Text style={styles.sectionTitle}>Malzemeler</Text>
-      {ingredients.map((line, index) => (
-        <Text key={`${line}-${index}`} style={styles.ingredientItem}>
-          • {line}
-        </Text>
-      ))}
+      <Text style={styles.sectionTitle}>Malzemeler ({ingredients.length})</Text>
+      {ingredients.length > 0 ? (
+        ingredients.map((line, index) => (
+          <Text key={`${line}-${index}`} style={styles.ingredientItem}>
+            • {line}
+          </Text>
+        ))
+      ) : (
+        <Text style={styles.ingredientItem}>Malzeme bilgisi bulunamadı.</Text>
+      )}
 
       <Text style={styles.sectionTitle}>Hazırlanışı</Text>
       <Text style={styles.instructions}>{detail.strInstructions || '-'}</Text>
@@ -136,6 +143,8 @@ export default function DetailScreen({ route }) {
           <Text style={styles.buttonText}>Videoyu aç</Text>
         </TouchableOpacity>
       ) : null}
+
+      {linkMessage ? <Text style={styles.linkError}>{linkMessage}</Text> : null}
     </ScrollView>
   );
 }
@@ -168,4 +177,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonText: { fontWeight: '600' },
+  linkError: { marginTop: 8, fontSize: 13 },
 });
