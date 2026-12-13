@@ -1,13 +1,13 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
+  ActivityIndicator,
   FlatList,
   Image,
-  TouchableOpacity,
-  ActivityIndicator,
   StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 const API_URL = 'https://www.themealdb.com/api/json/v1/1/filter.php?a=Chinese';
@@ -52,6 +52,11 @@ export default function ListScreen({ navigation }) {
     });
   }, [meals, search, sortAsc]);
 
+  const handleResetFilters = () => {
+    setSearch('');
+    setSortAsc(true);
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -72,16 +77,25 @@ export default function ListScreen({ navigation }) {
     );
   }
 
+  const hasActiveFilter = search.trim().length > 0 || !sortAsc;
+
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
         <Text style={styles.headerTitle}>Çin Mutfağı</Text>
-        <TouchableOpacity
-          style={styles.sortButton}
-          onPress={() => setSortAsc((prev) => !prev)}
-        >
-          <Text style={styles.sortButtonText}>{sortAsc ? 'A → Z' : 'Z → A'}</Text>
-        </TouchableOpacity>
+        <View style={styles.topActions}>
+          {hasActiveFilter && (
+            <TouchableOpacity style={styles.resetButton} onPress={handleResetFilters}>
+              <Text style={styles.resetButtonText}>Sıfırla</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={styles.sortButton}
+            onPress={() => setSortAsc((prev) => !prev)}
+          >
+            <Text style={styles.sortButtonText}>{sortAsc ? 'A → Z' : 'Z → A'}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.searchRow}>
@@ -129,7 +143,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
+  topActions: { flexDirection: 'row', alignItems: 'center' },
   headerTitle: { fontSize: 18, fontWeight: 'bold' },
+  resetButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: 6,
+    marginRight: 8,
+  },
+  resetButtonText: { fontSize: 13 },
   sortButton: {
     paddingHorizontal: 10,
     paddingVertical: 6,
