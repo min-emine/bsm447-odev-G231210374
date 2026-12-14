@@ -25,12 +25,12 @@ export default function ListScreen({ navigation }) {
     try {
       const response = await fetch(API_URL);
       if (!response.ok) {
-        throw new Error('Veri alinamadi');
+        throw new Error('Sunucu yaniti hatali');
       }
       const data = await response.json();
       setMeals(data.meals || []);
     } catch (e) {
-      setError('Veriler yuklenemedi.');
+      setError('Bağlantı yok veya veriler yüklenemedi.');
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ export default function ListScreen({ navigation }) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
-        <Text style={styles.infoText}>Yukleniyor...</Text>
+        <Text style={styles.infoText}>Yükleniyor...</Text>
       </View>
     );
   }
@@ -71,7 +71,7 @@ export default function ListScreen({ navigation }) {
       <View style={styles.center}>
         <Text style={styles.infoText}>{error}</Text>
         <TouchableOpacity style={styles.button} onPress={fetchMeals}>
-          <Text>Tekrar dene</Text>
+          <Text style={styles.buttonText}>Tekrar dene</Text>
         </TouchableOpacity>
       </View>
     );
@@ -116,7 +116,7 @@ export default function ListScreen({ navigation }) {
 
       <FlatList
         data={visibleMeals}
-        keyExtractor={(item) => item.idMeal}
+        keyExtractor={(item) => String(item.idMeal)}
         ListEmptyComponent={<Text style={styles.emptyText}>Sonuç bulunamadı.</Text>}
         renderItem={({ item }) => (
           <TouchableOpacity
@@ -160,8 +160,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   sortButtonText: { fontSize: 13, fontWeight: '600' },
-  infoText: { marginTop: 10, marginBottom: 12, fontSize: 15 },
+  infoText: { marginTop: 10, marginBottom: 12, fontSize: 15, textAlign: 'center' },
   button: { paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderRadius: 6 },
+  buttonText: { fontWeight: '600' },
   searchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   input: { flex: 1, borderWidth: 1, borderRadius: 6, padding: 10 },
   clearButton: {
