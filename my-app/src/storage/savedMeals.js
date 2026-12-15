@@ -37,3 +37,8 @@ export async function toggleSavedMeal(meal) {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   return { saved: !exists, items: updated };
 }
+
+export async function clearSavedMeals() {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+  return [];
+}
